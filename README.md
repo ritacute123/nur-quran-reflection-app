@@ -36,7 +36,7 @@ Nūr is designed with a focus on spiritual sensitivity, transparency, and reflec
 ## Demo
 
 Gemini Prototype:
-https://gemini.google.com/share/9971194b89cd
+https://gemini.google.com/share/f2b0cd1ed95b
 
 ## GitHub Repository
 

@@ -60,11 +60,10 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  const fetchRandomAyah = async () => {
+  // Fetch a specific Ayah based on the AI's recommendation
+  const fetchSpecificAyah = async (ayahId) => {
     try {
-      // Pick a random Ayah index (1 to 6236)
-      const randomAyah = Math.floor(Math.random() * 6236) + 1;
-      const res = await fetch(`https://api.alquran.cloud/v1/ayah/${randomAyah}/editions/quran-simple,ar.alafasy`);
+      const res = await fetch(`https://api.alquran.cloud/v1/ayah/${ayahId}/editions/quran-simple,ar.alafasy`);
       const data = await res.json();
       
       const quranSimple = data.data.find(d => d.edition.identifier === 'quran-simple');
@@ -83,14 +82,14 @@ export default function App() {
   const generateInsight = async () => {
     if (!mood || !challenge || !user) return;
     setLoading(true);
-    await fetchRandomAyah(); 
+
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `User feels ${mood} about ${challenge}. Provide spiritual guidance.` }] }],
-          systemInstruction: { parts: [{ text: `Respond in language: ${lang}. Return ONLY raw JSON: {"Content": "...", "Reflection": "...", "Action": "..."}` }] },
+          contents: [{ parts: [{ text: `User feels ${mood} about ${challenge}. Provide compassionate spiritual guidance and recommend a Quranic Ayah (number 1-6236) that is specifically relevant and comforting for this exact emotional state and challenge.` }] }],
+          systemInstruction: { parts: [{ text: `Respond in language: ${lang}. Return ONLY raw JSON: {"Content": "...", "Reflection": "...", "Action": "...", "ayahId": 123}. Ensure the Ayah choice is thematic and highly relevant to the challenge.` }] },
           generationConfig: { responseMimeType: "application/json" }
         })
       });
@@ -99,7 +98,13 @@ export default function App() {
       let responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
       responseText = responseText.replace(/```json/g, "").replace(/```/g, "").trim();
       
-      setAiResponse(JSON.parse(responseText));
+      const parsedData = JSON.parse(responseText);
+      setAiResponse(parsedData);
+      
+      // Fetch the recommended Ayah or fallback to a random one if ID is invalid
+      const recommendedAyah = (parsedData.ayahId >= 1 && parsedData.ayahId <= 6236) ? parsedData.ayahId : Math.floor(Math.random() * 6236) + 1;
+      await fetchSpecificAyah(recommendedAyah);
+      
       setView('insight');
     } catch (e) { 
         console.error("Parsing error:", e);
@@ -152,7 +157,7 @@ export default function App() {
             <div className="p-8 bg-zinc-900/40 border border-emerald-500/20 rounded-3xl flex flex-col items-center text-center">
               <p className="text-4xl text-white mb-6 font-serif leading-relaxed" dir="rtl">{verse.text}</p>
               <p className="text-sm text-emerald-500 mb-6 font-medium tracking-wide">
-                {verse.surah.name} : {verse.numberInSurah}
+                {verse.surah.name} • {verse.surah.englishName} • {verse.numberInSurah} ({verse.number})
               </p>
               <audio controls className="w-full bg-emerald-500 rounded-full h-10 shadow-lg">
                 <source src={verse.audio} type="audio/mpeg" />
